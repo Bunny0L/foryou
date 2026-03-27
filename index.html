@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For My Favorite Ponne 💖</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        /* =========================================
+           VARIABLES & CORE SETUP
+        ========================================= */
+        :root {
+            --bg-pink: #fff0f3; --bg-light-pink: #fff5f7; --bg-blue: #e0fbfc; 
+            --bg-light-blue: #e8f7fa; --bg-purple: #f3e8ff; --bg-peach: #fdf0d5; 
+            --bg-night: #1a1a2e; --text-main: #2b2d42; --text-accent: #ff4d6d;
+            --btn-pink: linear-gradient(135deg, #ff758f 0%, #ff4d6d 100%);
+            --btn-alt: #8d99ae;
+            --font-main: 'Nunito', sans-serif; --font-cursive: 'Pacifico', cursive;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: var(--bg-pink); color: var(--text-main); font-family: var(--font-main);
+            overflow: hidden; height: 100dvh; width: 100vw; position: fixed;
+            display: flex; justify-content: center; align-items: center;
+            transition: background 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        #app-container {
+            width: 100%; max-width: 450px; height: 100%; position: relative;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .screen {
+            position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; padding: 1.5rem; opacity: 0; pointer-events: none;
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            transform: scale(0.95) translateY(15px); z-index: 1;
+        }
+        .screen.active { opacity: 1; pointer-events: auto; transform: scale(1) translateY(0); z-index: 10; }
+
+        /* =========================================
+           TYPOGRAPHY & BUTTONS
+        ========================================= */
+        h1 { font-size: clamp(1.6rem, 6vw, 2.2rem); margin-bottom: 0.8rem; font-weight: 900; line-height: 1.3; }
+        h1.cursive { font-family: var(--font-cursive); color: var(--text-accent); font-weight: 400; font-size: clamp(2.2rem, 8vw, 2.8rem); letter-spacing: 1px;}
+        p { font-size: clamp(1rem, 4.5vw, 1.15rem); margin-bottom: 1rem; line-height: 1.6; font-weight: 600; color: #3a3d52;}
+        
+        .tease-text { color: #d90429; font-style: italic; font-weight: 800; font-size: 0.95rem; }
+        .flirt-text { color: #c9184a; font-weight: 800; }
+
+        .btn {
+            background: var(--btn-pink); color: white; border: none; padding: 15px 30px;
+            font-size: 1.1rem; font-family: var(--font-main); font-weight: 900; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(255, 77, 109, 0.4); transition: all 0.3s ease;
+            text-transform: uppercase; letter-spacing: 1.2px; margin-top: 10px; width: 100%; max-width: 320px;
+        }
+        .btn:active { transform: scale(0.95); box-shadow: 0 4px 10px rgba(255, 77, 109, 0.4); }
+        .btn-alt { background: var(--btn-alt); box-shadow: 0 8px 20px rgba(141, 153, 174, 0.4); }
+
+        /* =========================================
+           UI ELEMENTS & CARDS
+        ========================================= */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 25px; padding: 30px 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.06); 
+            width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; position: relative;
+        }
+        
+        .cute-comfort-card {
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-radius: 30px; padding: 40px 25px 35px 25px; width: 100%; max-width: 400px;
+            box-shadow: 0 20px 40px rgba(255, 117, 143, 0.15), inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+        }
+
+        .letter-card {
+            background: #fff; border-radius: 20px; padding: 30px 25px;
+            box-shadow: 0 0 30px rgba(255, 77, 109, 0.2), inset 0 0 20px rgba(255, 179, 198, 0.1);
+            width: 100%; max-width: 420px; text-align: left; margin-bottom: 20px; border: 2px solid #ffb3c6;
+        }
+        .letter-line { opacity: 0; transform: translateY(15px); transition: all 1s ease; margin-bottom: 15px; font-size: 1.05rem; color: #333; }
+        .letter-line.show { opacity: 1; transform: translateY(0); }
+
+        .svg-icon { width: 100%; max-width: 220px; height: 220px; margin-bottom: 10px; overflow: visible; }
+
+        /* =========================================
+           ANIMATIONS
+        ========================================= */
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        @keyframes float-slow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes heartbeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1); } 45% { transform: scale(1.15); } }
+        @keyframes blushPulse { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.2); } }
+        @keyframes flashAnim { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes polaroidDrop { 0% { transform: scale(0.8) translateY(-20px) rotate(-5deg); opacity: 0; } 100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; } }
+
+        /* Proposal */
+        .run-anim #boy-wrapper { animation: runToGirl 2.5s ease-out forwards; }
+        .run-anim #boy-body { animation: kneelDown 0.8s ease-in-out forwards 2.5s; }
+        .run-anim #boy-leg-right { animation: bendLeg 0.8s ease-in-out forwards 2.5s; }
+        .run-anim #boy-arm { animation: extendRose 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 3.2s; }
+        .run-anim #girl-blush { animation: girlBlushes 1s forwards 3.8s; }
+        .run-anim #girl-tears { animation: tearsDrop 1.5s forwards 3.8s; }
+        .run-anim #girl-heart { animation: heartPops 1.5s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275) 4.2s; }
+
+        @keyframes runToGirl { 0% { transform: translateX(0); } 100% { transform: translateX(130px) translateY(0); } }
+        @keyframes kneelDown { 0% { transform: translateY(0); } 100% { transform: translateY(14px); } }
+        @keyframes bendLeg { 0% { transform: rotate(0deg); } 100% { transform: rotate(90deg); } }
+        @keyframes extendRose { 0% { transform: rotate(60deg) scale(0.5); opacity: 0; } 100% { transform: rotate(0deg) scale(1); opacity: 1; } }
+        @keyframes girlBlushes { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes tearsDrop { 0% { opacity: 0; transform: translateY(0); } 50% { opacity: 1; transform: translateY(2px); } 100% { opacity: 0.8; transform: translateY(4px); } }
+        @keyframes heartPops { 0% { opacity: 0; transform: scale(0) translateY(0); } 100% { opacity: 1; transform: scale(1.2) translateY(-25px); } }
+
+        /* Hug & Kiss */
+        @keyframes kissLeanAnim { 0%, 20% { transform: rotate(0deg); } 40%, 80% { transform: rotate(18deg) translate(18px, 10px); } 100% { transform: rotate(0deg); } }
+        @keyframes kissHeartFloat { 0%, 35% { opacity: 0; transform: translateY(0) scale(0.5); } 50% { opacity: 1; transform: translateY(-20px) scale(1.2); } 100% { opacity: 0; transform: translateY(-50px) scale(1.5); } }
+        @keyframes kissMarkAnim { 0%, 35% { opacity: 0; transform: scale(0.5); filter: drop-shadow(0 0 0 #ff4d6d); } 45%, 75% { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 8px #ff4d6d); } 85%, 100% { opacity: 0; transform: scale(1.5); } }
+
+        /* Soft breathable bear hug */
+        @keyframes bearSqueeze { 0%, 100% { transform: scaleX(1) scaleY(1) translateY(0); } 50% { transform: scaleX(0.97) scaleY(1.01) translateY(-2px); } }
+        @keyframes leftArmHug { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-3deg) translateX(1px); } }
+        @keyframes rightArmHug { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(3deg) translateX(-1px); } }
+        
+        @keyframes threadGlow { 0%, 100% { filter: drop-shadow(0 0 4px #ff4d6d); } 50% { filter: drop-shadow(0 0 12px #ff4d6d); } }
+        @keyframes floatThread { 0%, 100% { d: path("M 80 100 C 130 140, 170 140, 220 100"); } 50% { d: path("M 80 100 C 130 120, 170 120, 220 100"); } }
+
+        /* Umbrella Cute Text Pulse & Rain */
+        .highlight-text { color: #ff4d6d; font-weight: 900; display: inline-block; animation: softPulse 2.5s infinite ease-in-out; }
+        @keyframes softPulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.03); opacity: 1; text-shadow: 0 0 8px rgba(255,77,109,0.3); } }
+        @keyframes dropFall { 0% { transform: translateY(-10px); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateY(20px); opacity: 0; } }
+
+        /* FINAL SCREEN ANIMATIONS (Top Marquee & Shooting Stars) */
+        #s16 { overflow: hidden; position: relative; }
+        #s16 > * { z-index: 2; position: relative; }
+        
+        .top-marquee-container {
+            position: absolute; top: 15px; left: 0; width: 100%; overflow: hidden; z-index: 5; pointer-events: none;
+            background: rgba(255, 77, 109, 0.15); backdrop-filter: blur(5px);
+            border-top: 2px dashed rgba(255, 179, 198, 0.4); border-bottom: 2px dashed rgba(255, 179, 198, 0.4);
+            padding: 12px 0; display: flex; flex-direction: row; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .marquee-track {
+            display: flex; width: max-content;
+            animation: topMarqueeAnim 12s linear infinite;
+        }
+        .marquee-text {
+            font-family: var(--font-cursive); font-size: 1.6rem; color: #ffb3c6;
+            padding-right: 15px; white-space: nowrap; text-shadow: 0 0 10px rgba(255, 77, 109, 0.6);
+        }
+        @keyframes topMarqueeAnim { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        .shooting-star {
+            position: absolute; width: 120px; height: 2px;
+            background: linear-gradient(90deg, #fff, transparent);
+            animation: shootingStarAnim 4s linear infinite; opacity: 0;
+            transform: rotate(-45deg); z-index: 0 !important;
+        }
+        .st-1 { top: 15%; left: 80%; animation-delay: 1s; }
+        .st-2 { top: 40%; left: 100%; animation-delay: 3.5s; }
+        .st-3 { top: 0%; left: 40%; animation-delay: 6s; }
+        @keyframes shootingStarAnim {
+            0% { transform: translate(0, 0) rotate(-45deg) scale(1); opacity: 1; filter: drop-shadow(0 0 5px #fff); }
+            100% { transform: translate(-400px, 400px) rotate(-45deg) scale(0); opacity: 0; }
+        }
+
+        .floating { animation: float 3s ease-in-out infinite; }
+        .beating { animation: heartbeat 1.5s infinite; }
+        #camera-flash { position: fixed; inset: 0; background: white; z-index: 9999; opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="camera-flash"></div>
+
+    <div id="app-container">
+
+        <!-- SCREEN 1: MAILBOX -->
+        <div class="screen active" id="s1">
+            <svg class="svg-icon floating" viewBox="0 0 200 200" onclick="nextScreen('s2', 'var(--bg-blue)')" style="cursor:pointer;">
+                <rect x="90" y="120" width="20" height="80" fill="#8d99ae"/>
+                <path d="M 40 120 L 160 120 L 160 70 A 60 60 0 0 0 40 70 Z" fill="#ff4d6d"/>
+                <path d="M 160 90 L 180 90 L 180 50 L 160 50 Z" fill="#ef233c" class="beating"/>
+                <circle cx="160" cy="90" r="5" fill="#2b2d42"/>
+                <rect x="60" y="50" width="80" height="40" fill="#fff" transform="rotate(-15 100 70)"/>
+                <path d="M 60 65 L 100 80 L 140 65" fill="none" stroke="#ffb3c6" stroke-width="2" transform="rotate(-15 100 70)"/>
+                <path d="M 100 95 C 100 95, 85 80, 85 70 C 85 63, 93 63, 97 70 C 101 63, 109 63, 109 70 C 109 80, 100 95, 100 95 Z" fill="#ef233c" class="beating"/>
+            </svg>
+            <h1>Delivery for my Penn 💌</h1>
+            <p>A little piece of my heart, traveling all these miles through a screen, just to see my precious girl smile.</p>
+            <p class="tease-text">(Tap the mailbox to open it, dummy)</p>
+        </div>
+
+        <!-- SCREEN 2: CHEEK SQUISH -->
+        <div class="screen" id="s2">
+            <svg class="svg-icon floating" viewBox="0 0 200 200">
+                <circle cx="100" cy="110" r="60" fill="#ffe6e6"/>
+                <ellipse cx="65" cy="120" rx="15" ry="10" fill="#ff4d6d" style="animation: blushPulse 2s infinite;"/>
+                <ellipse cx="135" cy="120" rx="15" ry="10" fill="#ff4d6d" style="animation: blushPulse 2s infinite;"/>
+                <path d="M 75 95 Q 82 90 90 98" fill="none" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 125 95 Q 118 90 110 98" fill="none" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 90 125 Q 100 135 110 125" fill="none" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 10 140 Q 30 110 40 120 Q 30 140 10 160" fill="#ffcdb2" stroke="#ef233c" stroke-width="2"/>
+                <path d="M 190 140 Q 170 110 160 120 Q 170 140 190 160" fill="#ffcdb2" stroke="#ef233c" stroke-width="2"/>
+            </svg>
+            <h1>Hold still...</h1>
+            <p>I just wanted to reach through the screen and squish those soft cheeks. Even far away, my hands remember exactly how you feel.</p>
+            <p class="tease-text">Stop trying to hide that smile, Kurumbi I can literally see you blushing.</p>
+            <button class="btn btn-alt" onclick="nextScreen('s3', '#fdf0d5')">OKAY, OKAY, NEXT</button>
+        </div>
+
+        <!-- SCREEN 3: WEBTOON POLAROID (Perfected Boy & Girl Avatars) -->
+        <div class="screen" id="s3">
+            <svg id="camera-svg" class="svg-icon floating" viewBox="0 0 200 200" onclick="takeSelfie()" style="cursor:pointer;">
+                <rect x="30" y="70" width="140" height="90" rx="15" fill="#48cae4"/>
+                <rect x="50" y="50" width="40" height="20" rx="5" fill="#0096c7"/>
+                <circle cx="100" cy="115" r="30" fill="#023e8a"/>
+                <circle cx="100" cy="115" r="20" fill="#caf0f8"/>
+                <circle cx="140" cy="90" r="10" fill="#ffb3c6" class="beating"/>
+            </svg>
+            
+            <svg id="polaroid-svg" viewBox="0 0 220 280" style="display:none; width: 220px; height: 280px; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.1)); margin-bottom: 15px;">
+                <rect x="10" y="30" width="200" height="240" rx="4" fill="#ffffff"/>
+                <rect x="20" y="40" width="180" height="170" fill="#eaf3f1"/>
+                <rect x="80" y="20" width="60" height="20" fill="#f3e5ab" opacity="0.9"/>
+                
+                <!-- Boy (Left) -->
+                <g transform="translate(65, 150)">
+                    <path d="M -25 50 C -25 10, 25 10, 25 50 Z" fill="#4a4e69"/>
+                    <circle cx="0" cy="0" r="24" fill="#ffe3e0"/>
+                    <path d="M -25 -5 C -30 -35, -5 -40, 10 -35 C 25 -30, 30 -15, 25 5 C 20 -15, 5 -20, -10 -15 Z" fill="#22223b"/>
+                    <!-- Cute Face -->
+                    <path d="M -12 -2 Q -8 -8 -4 -2" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M 4 -2 Q 8 -8 12 -2" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M -3 8 Q 0 12 3 8" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="-12" cy="6" r="4" fill="#ff758f" opacity="0.5"/>
+                    <circle cx="12" cy="6" r="4" fill="#ff758f" opacity="0.5"/>
+                </g>
+
+                <!-- Girl (Right) - Perfected Violet Bob Hair & Eyes -->
+                <g transform="translate(145, 155)">
+                    <path d="M -22 45 C -22 5, 22 5, 22 45 Z" fill="#ffb3c6"/>
+                    <!-- Side Hair -->
+                    <path d="M -25 -5 C -35 25, -15 35, -10 20 L 10 20 C 15 35, 35 25, 25 -5 Z" fill="#3a0ca3"/>
+                    <circle cx="0" cy="0" r="22" fill="#ffe3e0"/>
+                    <!-- Bangs -->
+                    <path d="M -23 -10 Q 0 -30 23 -10 Q 15 0 0 -5 Q -15 0 -23 -10 Z" fill="#3a0ca3"/>
+                    <!-- Cute Face -->
+                    <path d="M -12 -2 Q -8 -8 -4 -2" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M 4 -2 Q 8 -8 12 -2" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M -2 10 Q 0 14 2 10" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="-12" cy="6" r="5" fill="#ff4d6d" opacity="0.8"/>
+                    <circle cx="12" cy="6" r="5" fill="#ff4d6d" opacity="0.8"/>
+                </g>
+
+                <path d="M 105 65 C 105 65, 95 55, 95 48 C 95 42, 102 42, 105 48 C 108 42, 115 42, 115 48 C 115 55, 105 65, 105 65 Z" fill="#ef233c" class="beating"/>
+                <text x="110" y="255" font-family="Pacifico" font-size="24" fill="#d90429" text-anchor="middle">Kurupp Penn❤️</text>
+            </svg>
+            
+            <h1 id="selfie-title">Wait, before we go...</h1>
+            <p id="selfie-text">Can we take a quick selfie? Tap the camera and say cheese! 📸</p>
+            <p class="tease-text" id="selfie-tease">Make sure you smile nice and big for me.</p>
+            <button id="selfie-btn" class="btn" style="display:none;" onclick="nextScreen('s4', 'var(--bg-light-pink)')">WE LOOK ADORABLE! NEXT</button>
+        </div>
+
+        <!-- SCREEN 4: EYES -->
+        <div class="screen" id="s4">
+            <svg class="svg-icon floating" viewBox="0 0 200 200">
+                <g style="animation: heartbeat 3s infinite;">
+                    <ellipse cx="60" cy="100" rx="30" ry="40" fill="#2b2d42"/>
+                    <circle cx="70" cy="90" r="12" fill="#fff"/>
+                    <circle cx="55" cy="110" r="5" fill="#fff"/>
+                    <ellipse cx="140" cy="100" rx="30" ry="40" fill="#2b2d42"/>
+                    <circle cx="150" cy="90" r="12" fill="#fff"/>
+                    <circle cx="135" cy="110" r="5" fill="#fff"/>
+                </g>
+                <path d="M 70 150 Q 100 170 130 150" fill="none" stroke="#2b2d42" stroke-width="6" stroke-linecap="round"/>
+                <ellipse cx="40" cy="130" rx="15" ry="8" fill="#ff4d6d" style="animation: blushPulse 2s infinite;"/>
+                <ellipse cx="160" cy="130" rx="15" ry="8" fill="#ff4d6d" style="animation: blushPulse 2s infinite;"/>
+            </svg>
+            <h1>Stop looking at me like that...</h1>
+            <p>I swear, every single time I see your eyes, my heart forgets how to beat for a second. It's like looking at my favorite place in the whole world. 🥺</p>
+            <p class="flirt-text">Even through a screen, your gaze melts me completely. You are effortlessly beautiful, Ponne. I am so lucky you're mine.</p>
+            <button class="btn btn-alt" onclick="nextScreen('s5', '#f3e8ff')">OH STOP IT... NEXT</button>
+        </div>
+
+        <!-- SCREEN 5: DISTANCE MAP -->
+        <div class="screen" id="s5">
+            <svg class="svg-icon floating" viewBox="0 0 250 250" style="border-radius: 50%; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+                <circle cx="125" cy="125" r="120" fill="#e0f7fa" stroke="#8d99ae" stroke-width="6"/>
+                <path d="M 50 100 C 30 150, 70 200, 110 180 C 130 140, 110 80, 80 60 C 60 50, 60 70, 50 100 Z" fill="#a8d5ba" opacity="0.8"/>
+                <path d="M 200 120 C 210 170, 170 210, 140 180 C 120 150, 140 90, 170 80 C 190 70, 190 90, 200 120 Z" fill="#a8d5ba" opacity="0.8"/>
+                <path d="M 90 125 Q 125 90 160 140" fill="none" stroke="#2b2d42" stroke-width="4" stroke-dasharray="8,8"/>
+                <g transform="translate(90, 105)">
+                    <path d="M 0 0 C 10 -15, 15 -25, 15 -35 C 15 -45, 5 -50, 0 -50 C -5 -50, -15 -45, -15 -35 C -15 -25, -10 -15, 0 0 Z" fill="#ff4d6d"/>
+                    <circle cx="0" cy="-35" r="5" fill="#fff"/>
+                    <text x="0" y="20" font-family="Nunito" font-size="16" font-weight="900" fill="#d90429" text-anchor="middle">You</text>
+                </g>
+                <g transform="translate(160, 120)">
+                    <path d="M 0 0 C 10 -15, 15 -25, 15 -35 C 15 -45, 5 -50, 0 -50 C -5 -50, -15 -45, -15 -35 C -15 -25, -10 -15, 0 0 Z" fill="#8d99ae"/>
+                    <circle cx="0" cy="-35" r="5" fill="#fff"/>
+                    <text x="0" y="20" font-family="Nunito" font-size="16" font-weight="900" fill="#2b2d42" text-anchor="middle">Me</text>
+                </g>
+                <path d="M 125 110 C 125 110, 115 100, 115 95 C 115 90, 122 90, 125 95 C 128 90, 135 90, 135 95 C 135 100, 125 110, 125 110 Z" fill="#ef233c" class="beating"/>
+            </svg>
+            <h1>Miles are just numbers, Kurumbi.</h1>
+            <p>Distance thinks it can keep us apart, but it clearly doesn't know how tightly my heart is tied to yours.</p>
+            <button class="btn" onclick="triggerProposal()">NEXT</button>
+        </div>
+
+        <!-- SCREEN 6: REALISTIC PROPOSAL ANIMATION -->
+        <div class="screen" id="s6">
+            <svg id="proposal-scene" viewBox="0 0 300 200" style="width: 100%; max-width: 350px; height: 200px; overflow: visible;">
+                <line x1="10" y1="160" x2="290" y2="160" stroke="#b0b5c1" stroke-width="3" stroke-linecap="round"/>
+                
+                <g transform="translate(220, 158)">
+                    <!-- Girl Body & Legs -->
+                    <path d="M -15 0 C -10 -40, 10 -40, 15 0 Z" fill="#ffb3c6"/>
+                    <rect x="-8" y="0" width="4" height="15" fill="#ffe3e0" rx="2"/>
+                    <rect x="4" y="0" width="4" height="15" fill="#ffe3e0" rx="2"/>
+                    
+                    <!-- Head & Hair -->
+                    <circle cx="0" cy="-45" r="16" fill="#ffe3e0"/>
+                    <path d="M -18 -45 C -25 -20, -15 0, -8 5 C -15 -15, -12 -35, 0 -50 C 12 -35, 15 -15, 8 5 C 15 0, 25 -20, 18 -45 Z" fill="#3a0ca3"/>
+                    <path d="M -18 -50 Q 0 -65 18 -50 Q 10 -40 -18 -50" fill="#3a0ca3"/>
+                    
+                    <!-- Face (Closed happy eyes + smile) -->
+                    <path d="M -10 -45 Q -6 -48 -2 -45" fill="none" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M 2 -45 Q 6 -48 10 -45" fill="none" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M -3 -39 Q 0 -36 3 -39" fill="none" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
+                    
+                    <!-- Dynamic Emotion Layers -->
+                    <g id="girl-blush" style="opacity:0;">
+                        <ellipse cx="-10" cy="-41" rx="5" ry="3" fill="#d90429"/>
+                        <ellipse cx="10" cy="-41" rx="5" ry="3" fill="#d90429"/>
+                    </g>
+                    <!-- Happy Tears -->
+                    <g id="girl-tears" style="opacity:0;">
+                        <circle cx="-8" cy="-40" r="1.5" fill="#00b4d8"/>
+                        <circle cx="8" cy="-40" r="1.5" fill="#00b4d8"/>
+                    </g>
+                    <!-- Popping Heart -->
+                    <path id="girl-heart" d="M 0 -80 C -10 -90, -20 -70, 0 -55 C 20 -70, 10 -90, 0 -80 Z" fill="#ef233c" style="opacity:0;"/>
+                </g>
+
+                <!-- Boy Proposing -->
+                <g id="boy-wrapper" transform="translate(40, 158)">
+                    <g id="boy-body">
+                        <g id="boy-leg-right" transform="translate(5, -15)"><rect x="-3" y="0" width="6" height="18" fill="#2b2d42" rx="3"/></g>
+                        <g transform="translate(-5, -15)"><rect x="-3" y="0" width="6" height="18" fill="#1d1e2c" rx="3"/></g>
+                        <path d="M -12 -15 C -10 -45, 10 -45, 12 -15 Z" fill="#48cae4"/>
+                        <circle cx="0" cy="-55" r="16" fill="#ffe3e0"/>
+                        <path d="M -18 -55 C -20 -75, 5 -80, 15 -65 C 20 -55, 18 -45, 15 -45 C 10 -50, 0 -55, -18 -55 Z" fill="#22223b"/>
+                        <circle cx="5" cy="-55" r="2" fill="#222"/>
+                        <g id="boy-arm" style="opacity:0; transform-origin: 0px -30px;" transform="translate(0, -30)">
+                            <rect x="0" y="-3" width="25" height="6" fill="#ffe3e0" rx="3"/>
+                            <rect x="0" y="-3" width="12" height="6" fill="#0096c7" rx="3"/>
+                            <g transform="translate(25, -5) rotate(15)">
+                                <path d="M 0 0 Q 5 -15 10 -30" fill="none" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round"/>
+                                <path d="M 5 -15 Q 15 -15 10 -22 Q 5 -20 5 -15 Z" fill="#40916c"/>
+                                <path d="M 3 -30 C -2 -35, -2 -42, 5 -42 C 12 -42, 12 -35, 7 -30 Z" fill="#a4133c"/>
+                                <path d="M 0 -33 C -5 -38, -2 -45, 5 -45 C 12 -45, 15 -38, 10 -33 Z" fill="#c9184a"/>
+                                <path d="M 2 -35 C -2 -40, 2 -47, 8 -44 C 12 -40, 8 -32, 2 -35 Z" fill="#ff4d6d"/>
+                            </g>
+                        </g>
+                    </g>
+                </g>
+            </svg>
+            <h1 class="cursive" style="font-size: 2.5rem; color: #d90429; margin-top: 10px;">I Love You Ponne 🌹</h1>
+            <p>Even with all these miles between us... I would sprint across the entire world just to wipe those happy tears and see your beautiful cheeks turn red.</p>
+            <button class="btn" onclick="nextScreen('s7', 'var(--bg-night)')">AWW 🥺 NEXT</button>
+        </div>
+
+        <!-- SCREEN 7: RED THREAD OF FATE -->
+        <div class="screen" id="s7" style="color: white;">
+            <h1 class="cursive" style="color: #ffb3c6; font-size: 2.4rem;">The Red Thread of Fate</h1>
+            <svg viewBox="0 0 300 160" style="width: 100%; max-width: 350px; height: 160px; margin: 15px 0; overflow: visible;">
+                <path d="M 80 100 C 130 140, 170 140, 220 100" fill="none" stroke="#ff4d6d" stroke-width="3" style="animation: threadGlow 2s infinite, floatThread 3s ease-in-out infinite;"/>
+                <path d="M 150 120 C 145 110, 140 115, 150 125 C 160 115, 155 110, 150 120 Z" fill="#ff4d6d" class="beating" transform="translate(0, -5) scale(1.5)"/>
+                
+                <!-- Ponna (Boy) -->
+                <g transform="translate(50, 70)">
+                    <path d="M -25 40 C -20 10, 20 10, 25 40 Z" fill="#48cae4"/>
+                    <circle cx="30" cy="30" r="6" fill="#ffe3e0"/>
+                    <path d="M 15 25 Q 25 35 30 30" fill="none" stroke="#ffe3e0" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="0" cy="0" r="22" fill="#ffe3e0"/>
+                    <path d="M -22 0 C -25 -25, 5 -35, 15 -25 C 22 -15, 20 5, 15 5 C 10 -5, -5 -10, -22 0 Z" fill="#22223b"/>
+                    <!-- Eyes -->
+                    <path d="M -12 2 Q -8 8 -4 2" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M 4 2 Q 8 8 12 2" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="-12" cy="6" r="3" fill="#ff758f" opacity="0.6"/>
+                    <circle cx="12" cy="6" r="3" fill="#ff758f" opacity="0.6"/>
+                    <text x="0" y="65" font-family="Nunito" font-size="16" font-weight="900" fill="#fff" text-anchor="middle">Ponna</text>
+                </g>
+
+                <!-- Ponne (Girl) - Perfected Violet Bob Hair & Eyes -->
+                <g transform="translate(250, 70)">
+                    <path d="M -25 40 C -20 10, 20 10, 25 40 Z" fill="#ffb3c6"/>
+                    <circle cx="-30" cy="30" r="6" fill="#ffe3e0"/>
+                    <path d="M -15 25 Q -25 35 -30 30" fill="none" stroke="#ffe3e0" stroke-width="4" stroke-linecap="round"/>
+                    <!-- Side Hair -->
+                    <path d="M -25 -5 C -35 25, -15 35, -10 20 L 10 20 C 15 35, 35 25, 25 -5 Z" fill="#3a0ca3"/>
+                    <circle cx="0" cy="0" r="22" fill="#ffe3e0"/>
+                    <!-- Bangs -->
+                    <path d="M -23 -10 Q 0 -30 23 -10 Q 15 0 0 -5 Q -15 0 -23 -10 Z" fill="#3a0ca3"/>
+                    <!-- Cute Face -->
+                    <path d="M -12 4 Q -8 10 -4 4" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M 4 4 Q 8 10 12 4" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="-12" cy="8" r="4" fill="#d90429" opacity="0.8"/>
+                    <circle cx="12" cy="8" r="4" fill="#d90429" opacity="0.8"/>
+                    <text x="0" y="65" font-family="Nunito" font-size="16" font-weight="900" fill="#fff" text-anchor="middle">Ponn</text>
+                </g>
+            </svg>
+            <p style="color: rgba(255,255,255,0.9); font-size: 1.15rem; font-weight: 600;">
+                We are connected. No matter where you go, or how long we have to wait... my soul is tied to yours. That's a promise.
+            </p>
+            <button class="btn" style="background: rgba(255,77,109,0.8);" onclick="nextScreen('s8', 'var(--bg-peach)')">I PROMISE TOO 🥺</button>
+        </div>
+
+        <!-- SCREEN 8: TEASING -->
+        <div class="screen" id="s8">
+            <svg class="svg-icon floating" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="80" fill="#ffe6ea" stroke="#ffb3c6" stroke-width="6"/>
+                <path d="M 60 85 Q 80 75 95 85" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+                <path d="M 105 85 Q 120 75 140 85" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="75" cy="95" r="5" fill="#2b2d42"/>
+                <circle cx="125" cy="95" r="5" fill="#2b2d42"/>
+                <path d="M 85 130 Q 110 145 130 120" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+                <path d="M 160 180 L 140 140 C 135 130, 125 135, 130 145 L 145 180" fill="#ffcdb2" stroke="#2b2d42" stroke-width="3"/>
+            </svg>
+            <h1>Tell me the truth...</h1>
+            <p>Admit it, your days are so boring without me there to annoy you. 😏</p>
+            <p class="tease-text">I know you miss my hugs, my kisses, and me randomly disturbing your peace.</p>
+            <button class="btn btn-alt" onclick="nextScreen('s9', '#fff0f3')">WHATEVER... NEXT</button>
+        </div>
+
+        <!-- SCREEN 9: POP QUIZ -->
+        <div class="screen" id="s9">
+            <svg viewBox="0 0 100 100" style="width: 90px; height: 90px; margin-bottom: -45px; z-index: 5;" class="floating">
+                <circle cx="50" cy="50" r="45" fill="#ffb3c6" stroke="#ff758f" stroke-width="4"/>
+                <path d="M 28 42 Q 35 32 42 42" fill="none" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 58 42 Q 65 32 72 42" fill="none" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 40 65 Q 50 75 60 65" fill="none" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="glass-card" style="background: white; padding: 60px 20px 30px 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.05);">
+                <h2 class="cursive" style="color: #ff4d6d; font-size: 2.2rem;">Pop Quiz Time! 📝</h2>
+                <h1 style="font-size: 1.6rem; margin: 15px 0 20px 0; color: #2b2d42;">Do you miss me, Chakare?</h1>
+                <div style="display: flex; flex-direction: column; gap: 15px; align-items: center; width: 100%;">
+                    <button class="btn" style="margin:0; width: 90%; font-size: 1rem;" onclick="nextScreen('s10', '#fdf0d5')">YES! SO MUCH! 🥰</button>
+                    <button class="btn" style="margin:0; width: 90%; font-size: 1rem;" onclick="nextScreen('s10', '#fdf0d5')">YES! EVEN MORE! ❤️</button>
+                </div>
+                <p class="tease-text" style="margin-top: 25px; font-size: 0.9rem;">Wait... where's the "No" option? 🤔 Oops~ My code, my rules! 🤭</p>
+            </div>
+        </div>
+
+        <!-- SCREEN 10: FOREHEAD KISS (With Glowing Kiss Mark) -->
+        <div class="screen" id="s10">
+            <svg class="svg-icon" viewBox="0 0 250 250" style="width: 260px; height: 260px; overflow:visible;">
+                <path d="M 125 50 C 125 50, 110 35, 110 25 C 110 15, 120 15, 125 25 C 130 15, 140 15, 140 25 C 140 35, 125 50, 125 50 Z" fill="#ef233c" style="animation: kissHeartFloat 4s infinite ease-in; opacity:0;"/>
+                <g transform="translate(140, 100)">
+                    <path d="M 20 -30 C 50 10, 40 80, 20 100 C 0 80, 10 30, 20 -30 Z" fill="#3a0ca3"/>
+                    <path d="M 10 -40 C -15 -40, -30 -15, -30 0 C -30 5, -28 10, -25 15 C -30 20, -32 25, -28 30 C -25 35, -20 40, -15 45 L 0 60 L 30 60 C 40 30, 30 -20, 10 -40 Z" fill="#ffe3e0"/>
+                    <path d="M -15 5 Q -5 12 5 5" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M -25 32 Q -20 35 -15 32" fill="none" stroke="#2b2d42" stroke-width="1.5" stroke-linecap="round"/>
+                    <ellipse cx="-5" cy="20" rx="12" ry="7" fill="#ff4d6d" style="animation: blushPulse 2s infinite;"/>
+                    
+                    <!-- Adorable Glowing Kiss Mark on Forehead -->
+                    <g style="animation: kissMarkAnim 4s infinite ease-in-out; transform-origin: -20px -20px;">
+                        <path d="M -23 -22 C -25 -25, -21 -26, -20 -24 C -19 -26, -15 -25, -17 -22 C -15 -19, -19 -18, -20 -20 C -21 -18, -25 -19, -23 -22 Z" fill="#ff4d6d"/>
+                    </g>
+                </g>
+                <g style="animation: kissLeanAnim 4s infinite ease-in-out; transform-origin: 30px 180px;">
+                    <path d="M 50 -30 C 10 -10, 20 50, 40 70 C 60 50, 70 20, 50 -30 Z" fill="#14213d"/>
+                    <path d="M 60 -35 C 85 -35, 100 -10, 100 5 C 100 10, 103 15, 110 15 C 115 15, 110 25, 105 30 C 100 35, 95 40, 90 45 L 75 60 L 45 60 C 35 30, 45 -20, 60 -35 Z" fill="#ffcdb2"/>
+                    <path d="M 85 5 Q 75 10 65 5" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M 103 32 Q 98 35 93 32" fill="none" stroke="#2b2d42" stroke-width="1.5" stroke-linecap="round"/>
+                </g>
+            </svg>
+            <h1 class="cursive" style="font-size: 2.8rem; color: #d90429; margin-top: -10px;">Close your eyes...</h1>
+            <p style="font-size: 1.3rem;">Mwuah Muthe 💋</p>
+            <p>A virtual forehead kiss for my precious girl. Because you deserve to feel safe, protected, and endlessly loved.</p>
+            <button class="btn" onclick="nextScreen('s11', '#fafafa'); showLetter();">Read My Note 🥺</button>
+        </div>
+
+        <!-- SCREEN 11: LETTER -->
+        <div class="screen" id="s11">
+            <svg viewBox="0 0 100 100" style="width: 80px; height: 80px; margin-bottom: 10px;" class="floating">
+                <path d="M 10 30 L 90 30 L 90 80 L 10 80 Z" fill="#ffb3c6"/>
+                <path d="M 10 30 L 50 60 L 90 30" fill="none" stroke="#ff758f" stroke-width="4"/>
+                <path d="M 50 40 C 50 40, 40 30, 40 25 C 40 20, 47 20, 50 25 C 53 20, 60 20, 60 25 C 60 30, 50 40, 50 40 Z" fill="#ef233c" class="beating" transform="translate(0, -15) scale(1.5)"/>
+            </svg>
+            <div class="letter-card" id="letter-content">
+                <p class="letter-line" style="font-weight: 700; font-size: 1.15rem;">Hey Ponne,</p>
+                <p class="letter-line" style="font-weight: 600;">I know the distance gets heavy sometimes. I know it gets lonely.</p>
+                <p class="letter-line" style="color: #d90429; font-weight: 800; font-size: 1.15rem; line-height: 1.5;">But I swear, I could stare into your gorgeous eyes for hours and still get butterflies every single time. 🦋</p>
+                <p class="letter-line" style="font-weight: 600;">Whenever you feel sad, I need you to remember...</p>
+                <p class="letter-line" style="color: #ff4d6d; font-weight: 900; font-size: 1.3rem; line-height: 1.4; text-align: center;">No matter how far we are, my heart is right there next to yours.</p>
+                <p class="letter-line" style="font-weight: 600;">Holding your hand. Making you laugh. And silently admiring how perfect you are.</p>
+                <p class="letter-line flirt-text" style="font-size: 1.25rem; text-align: center; margin-top: 20px;">I miss you, Ponne.<br>I love you so much.</p>
+            </div>
+            <button class="btn" style="opacity:0; transition: opacity 1s; z-index: 2;" id="btn-after-letter" onclick="nextScreen('s12', '#fff5f7')">NEXT</button>
+        </div>
+
+        <!-- SCREEN 12: UMBRELLA / NEVER ALONE -->
+        <div class="screen" id="s12">
+            <svg class="floating" viewBox="0 0 150 150" style="width: 130px; height: 130px; margin-bottom: -25px; z-index: 5; overflow: visible;">
+                <circle cx="75" cy="50" r="45" fill="#fff" opacity="0.6" style="animation: heartbeat 3s infinite; filter: blur(5px);"/>
+                <path d="M 75 20 L 75 100" stroke="#ffb3c6" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 25 60 C 25 20, 125 20, 125 60 Z" fill="#ff4d6d"/>
+                <circle cx="75" cy="20" r="4" fill="#ffb3c6"/>
+                <rect x="55" y="80" width="22" height="35" rx="11" fill="#8d99ae"/>
+                <path d="M 60 90 Q 66 95 72 90" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                <rect x="73" y="85" width="22" height="30" rx="11" fill="#ffe3e0"/>
+                <path d="M 78 95 Q 84 100 90 95" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="76" cy="98" r="2" fill="#ff4d6d" opacity="0.8"/>
+                <circle cx="92" cy="98" r="2" fill="#ff4d6d" opacity="0.8"/>
+                <!-- Cute Falling Raindrops -->
+                <path d="M 35 70 L 35 80" stroke="#ffb3c6" stroke-width="3" stroke-linecap="round" style="animation: dropFall 1.5s infinite;"/>
+                <path d="M 115 65 L 115 75" stroke="#ffb3c6" stroke-width="3" stroke-linecap="round" style="animation: dropFall 1.5s infinite 0.5s;"/>
+            </svg>
+            
+            <div class="cute-comfort-card">
+                <h2 class="cursive" style="color: #d90429; font-size: 2.2rem; margin-bottom: 20px; line-height: 1.2;">You are NEVER alone,<br>Penne.</h2>
+                <p style="color: #4a4e69; font-size: 1.05rem; margin-bottom: 12px;">On your happiest days — <br><span class="highlight-text">I'm cheering the loudest.</span></p>
+                <p style="color: #4a4e69; font-size: 1.05rem; margin-bottom: 12px;">On your worst days — <br><span class="highlight-text">I'm fighting beside you.</span></p>
+                <p style="color: #4a4e69; font-size: 1.05rem; margin-bottom: 12px;">At 3 AM when you can't sleep — <br><span class="highlight-text">I'm thinking of you.</span></p>
+                <p style="color: #4a4e69; font-size: 1.05rem; margin-bottom: 15px;">When the world feels heavy — <br><span class="highlight-text">lean on me.</span></p>
+                
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 2px dashed #ffb3c6;">
+                    <strong style="font-size: 1.05rem; color: #2b2d42;">I am ALWAYS here. One heartbeat away. No matter what. <br><span style="color: #d90429;">That's a FACT.</span></strong>
+                </div>
+            </div>
+            <button class="btn" style="margin-top: 20px;" onclick="nextScreen('s13', '#fff5e6')">I HAVE A SURPRISE</button>
+        </div>
+
+        <!-- SCREEN 13: REALISTIC 3D BEAR HUG -->
+        <div class="screen" id="s13">
+            <svg viewBox="0 0 200 200" style="width: 280px; height: 280px; margin-bottom: 20px; animation: float-slow 3s infinite;">
+                <defs>
+                    <linearGradient id="bearBody" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#9ca8bc" /><stop offset="100%" stop-color="#7b879c" /></linearGradient>
+                    <linearGradient id="bunnyBody" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fff0f3" /><stop offset="100%" stop-color="#ffc2d4" /></linearGradient>
+                </defs>
+                <rect x="65" y="50" width="70" height="130" rx="35" fill="url(#bearBody)"/>
+                <circle cx="70" cy="40" r="16" fill="#9ca8bc"/>
+                <circle cx="130" cy="40" r="16" fill="#9ca8bc"/>
+                <circle cx="100" cy="55" r="35" fill="#9ca8bc"/>
+                <path d="M 85 50 Q 90 55 95 50" fill="none" stroke="#2b2d42" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M 105 50 Q 110 55 115 50" fill="none" stroke="#2b2d42" stroke-width="2.5" stroke-linecap="round"/>
+                <g style="animation: bearSqueeze 3.5s infinite ease-in-out; transform-origin: center;">
+                    <rect x="80" y="80" width="40" height="85" rx="20" fill="url(#bunnyBody)"/>
+                    <ellipse cx="88" cy="65" rx="5" ry="22" fill="#fff0f3"/>
+                    <ellipse cx="112" cy="65" rx="5" ry="22" fill="#fff0f3"/>
+                    <circle cx="100" cy="90" r="22" fill="#fff0f3"/>
+                    <path d="M 91 88 Q 93 85 95 88" fill="none" stroke="#2b2d42" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M 105 88 Q 107 85 109 88" fill="none" stroke="#2b2d42" stroke-width="1.5" stroke-linecap="round"/>
+                    <ellipse cx="88" cy="95" rx="7" ry="4" fill="#ff4d6d"/>
+                    <ellipse cx="112" cy="95" rx="7" ry="4" fill="#ff4d6d"/>
+                    <path d="M 98 92 L 102 92 L 100 94 Z" fill="#2b2d42"/>
+                </g>
+                <g style="animation: leftArmHug 3.5s infinite ease-in-out; transform-origin: 60px 85px;">
+                    <path d="M 60 85 C 30 140, 70 155, 100 145" fill="none" stroke="#6b778d" stroke-width="16" stroke-linecap="round"/>
+                </g>
+                <g style="animation: rightArmHug 3.5s infinite ease-in-out; transform-origin: 140px 85px;">
+                    <path d="M 140 85 C 170 140, 130 155, 100 145" fill="none" stroke="#6b778d" stroke-width="16" stroke-linecap="round"/>
+                </g>
+            </svg>
+            <h1 class="cursive" style="font-size: 2.8rem; margin-top: -10px; color: #ff4d6d;">Incoming Bear Hug 🐻</h1>
+            <p style="color: #2b2d42;">Imagine me wrapping my big arms around you exactly like this. You are safe. You are mine. Now stop wiggling.</p>
+            <button class="btn" style="margin-top: 20px;" onclick="nextScreen('s14', 'var(--bg-pink)')">I LOVE IT 🥺</button>
+        </div>
+
+        <!-- SCREEN 14: TRICK TRAP -->
+        <div class="screen" id="s14">
+            <svg id="smirk-svg" class="svg-icon floating" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="80" fill="#ffe6ea" stroke="#ffb3c6" stroke-width="6"/>
+                <path d="M 60 85 Q 80 75 95 85" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+                <path d="M 105 85 Q 120 75 140 85" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="75" cy="105" r="6" fill="#2b2d42"/>
+                <circle cx="125" cy="105" r="6" fill="#2b2d42"/>
+                <path d="M 80 135 Q 110 150 130 130" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <svg id="cry-svg" class="svg-icon" viewBox="0 0 200 200" style="display:none; animation: float 0.3s infinite;">
+                <circle cx="100" cy="100" r="80" fill="#e0fbfc" stroke="#90e0ef" stroke-width="6"/>
+                <path d="M 60 95 Q 75 80 90 95" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+                <path d="M 110 95 Q 125 80 140 95" fill="none" stroke="#2b2d42" stroke-width="5" stroke-linecap="round"/>
+                <path d="M 75 145 Q 100 125 125 145" fill="none" stroke="#2b2d42" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="75" cy="115" r="6" fill="#00b4d8"/>
+                <circle cx="125" cy="115" r="6" fill="#00b4d8"/>
+            </svg>
+            <h1 id="q-title">Now... Truth Time.</h1>
+            <p id="q-desc">After all this cute stuff... do you love me, Ponne? 👀</p>
+            <div style="width: 100%; display: flex; flex-direction: column; align-items: center; position: relative; height: 140px; margin-top: 15px;">
+                <button class="btn" style="position: absolute; top:0; z-index: 5;" onclick="celebrate()">YES, I DO! 🥰</button>
+                <button class="btn btn-alt" id="btn-no" style="position: absolute; top: 65px; z-index: 10;">NO WAY 😒</button>
+            </div>
+        </div>
+
+        <!-- SCREEN 15: CELEBRATION -->
+        <div class="screen" id="s15">
+            <svg class="svg-icon beating" viewBox="0 0 200 200" style="width: 250px; height: 250px;">
+                <path d="M 100 180 C 100 180, 10 110, 10 50 C 10 15, 80 10, 100 50 C 120 10, 190 15, 190 50 C 190 110, 100 180, 100 180 Z" fill="#ff4d6d"/>
+            </svg>
+            <h1 class="cursive" style="font-size: 3.5rem;">I KNEW IT!!! 🎉</h1>
+            <p style="font-size: 1.5rem; font-weight: 900; color: var(--text-accent);">I love you too, my Ponne ❤️</p>
+            <button class="btn btn-alt" onclick="nextScreen('s16', 'var(--bg-night)'); startFinalCelebration();" style="margin-top: 30px;">Wait, one more thing...</button>
+        </div>
+
+        <!-- SCREEN 16: NIGHT SKY FINALE (Top Adorable Marquee + Shooting Stars) -->
+        <div class="screen" id="s16">
+            
+            <!-- Adorable Top Running Banner -->
+            <div class="top-marquee-container">
+                <div class="marquee-track">
+                    <div class="marquee-text">✨ Forever You Are Mine, Ponne 💖 ✨ Forever You Are Mine, Love You So Much 💖</div>
+                     <div class="marquee-text">✨  Forever You Are Mine, Ponne 💖 ✨ Forever You Are Mine, Love You So Much 💖</div>
+         
+                     
+                </div>
+            </div>
+
+            <!-- CSS Shooting Stars -->
+            <div class="shooting-star st-1"></div>
+            <div class="shooting-star st-2"></div>
+            <div class="shooting-star st-3"></div>
+
+            <!-- Content -->
+            <svg class="svg-icon floating" viewBox="0 0 200 200" style="width: 140px; height: 140px; margin-top: 40px;">
+                <path d="M 120 40 A 50 50 0 1 0 140 120 A 70 70 0 0 1 120 40 Z" fill="#fbd28b" class="beating"/>
+                <circle cx="40" cy="80" r="3" fill="#fff" style="animation: flashAnim 2s infinite;" />
+                <circle cx="160" cy="140" r="4" fill="#fff" style="animation: flashAnim 3s infinite 1s;" />
+                <circle cx="170" cy="40" r="2" fill="#fff" style="animation: flashAnim 2.5s infinite 0.5s;" />
+            </svg>
+            
+            <h1 class="cursive" style="color: #ffc2d4; font-size: 2.8rem; margin-bottom: 5px;"> Kurumbi + Kurupp</h1>
+            <h2 style="color: rgba(255,255,255,0.85); font-weight: 400; font-size: 1.6rem; margin-bottom: 25px;">= Always & Forever</h2>
+            <p style="color: rgba(255,255,255,0.9); font-size: 1.1rem; line-height: 1.6;">No matter the distance.<br>No matter the place.<br>No matter what life throws at us.</p>
+            <p style="margin-top: 15px;"><strong style="color: #ffc2d4; font-size: 1.3rem; font-weight: 900; animation: softPulse 2s infinite;">I choose you. Every single day.<br>I love you too, Ponne. Always.</strong></p>
+            <p style="color: rgba(255,255,255,0.4); font-size: 0.85rem; margin-top: 25px; letter-spacing: 2px;">∞ Forever & Annoyingly Yours ∞</p>
+            
+            <button class="btn" style="background: rgba(255,194,212,0.2); color: #ffc2d4; border: 2px solid #ffc2d4; margin-top: 20px; box-shadow: none;" onclick="location.reload()">Replay From Start 💕</button>
+        </div>
+
+    </div>
+
+    <script>
+        function nextScreen(targetId, bgColor) {
+            if (bgColor) document.body.style.background = bgColor;
+            const current = document.querySelector('.screen.active');
+            if (current) current.classList.remove('active');
+            const target = document.getElementById(targetId);
+            if (target) target.classList.add('active');
+        }
+
+        // Camera selfie functionality
+        function takeSelfie() {
+            const flash = document.getElementById('camera-flash');
+            flash.style.animation = 'flashAnim 0.8s ease-out';
+            setTimeout(() => {
+                document.getElementById('camera-svg').style.display = 'none';
+                const polaroid = document.getElementById('polaroid-svg');
+                polaroid.style.display = 'block';
+                polaroid.style.animation = 'polaroidDrop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards';
+                document.getElementById('selfie-title').innerText = "Look at us! 🥰";
+                document.getElementById('selfie-text').innerText = "The cutest, most adorable couple ever drawn in code.";
+                document.getElementById('selfie-tease').innerText = "(I know, I know... I'm a great artist)";
+                document.getElementById('selfie-btn').style.display = 'flex';
+            }, 400); 
+        }
+
+        // Flawless Proposal Animation Trigger
+        function triggerProposal() {
+            nextScreen('s6', '#fff5f7');
+            const scene = document.getElementById('proposal-scene');
+            scene.classList.remove('run-anim');
+            void scene.offsetWidth; 
+            scene.classList.add('run-anim');
+        }
+
+        // Sequential text fade in for letter
+        function showLetter() {
+            const lines = document.querySelectorAll('.letter-line');
+            const btn = document.getElementById('btn-after-letter');
+            lines.forEach((line, index) => { setTimeout(() => { line.classList.add('show'); }, 1400 * (index + 1)); });
+            setTimeout(() => { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }, 1400 * (lines.length + 1));
+        }
+
+        // Trick button logic
+        const btnNo = document.getElementById('btn-no');
+        const phrases = [
+            "Wait, what?! 😭", "Are you seriously trying to hit NO?!", "Ouch! After I literally just ran across the world for you?! 💔", 
+            "Nuh-uh! Catch me if you can, Ponne! 🏃‍♂️💨", "You are being a total menace right now! 😭", "Stop fighting it! Just click YES! 🥺"
+        ];
+        let hoverCount = 0;
+
+        function evade(e) {
+            e.preventDefault();
+            document.getElementById('smirk-svg').style.display = 'none';
+            document.getElementById('cry-svg').style.display = 'block';
+            document.body.style.background = '#e0fbfc';
+            document.getElementById('q-title').innerText = "OH SO YOU HATE ME?!";
+            document.getElementById('q-title').style.color = "#d90429";
+            document.getElementById('q-desc').innerText = phrases[hoverCount % phrases.length];
+            hoverCount++;
+            const maxX = window.innerWidth * 0.65; const maxY = window.innerHeight * 0.65;
+            btnNo.style.position = 'fixed'; 
+            btnNo.style.transition = 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)';
+            btnNo.style.transform = `translate(${(Math.random() - 0.5) * maxX}px, ${(Math.random() - 0.5) * maxY}px)`;
+        }
+
+        btnNo.addEventListener('mouseover', evade);
+        btnNo.addEventListener('touchstart', evade);
+        btnNo.addEventListener('click', (e) => { e.preventDefault(); alert("Okay ninja, you caught it... but I still know you love me! 😭"); celebrate(); });
+
+        // Confetti celebration
+        function celebrate() {
+            nextScreen('s15', '#fff0f3');
+            var duration = 3 * 1000; var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 10000 };
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random() * 0.3, y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random() * 0.3 + 0.7, y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        // Final Screen Night Sky Magic Dust
+        function startFinalCelebration() {
+            var duration = 15 * 1000; 
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 15, spread: 360, ticks: 60, zIndex: 1, colors: ['#ffb3c6', '#ff4d6d', '#ffffff'] };
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 20 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random(), y: -0.1 }, gravity: 0.5, scalar: 0.8 }));
+            }, 400);
+        }
+    </script>
+</body>
+</html>
